@@ -23,7 +23,7 @@ The `.a` files originally checked into the repository were compiled with **MinGW
 (circa 2010)**, using a toolchain that linked against `msvcr100.dll` (the VS 2010 C runtime).
 This forced a hard dependency on the **MS Visual C++ 2010 Redistributable** package on any
 machine running the DLL — even though the MSVC project itself was built with a much newer
-toolset (`v145`, Visual Studio 2022).
+toolset (`v143`, Visual Studio 2022).
 
 Additionally, `mingw_shim.cpp` was missing shims for three MinGW runtime functions that the
 `.a` files reference: `__mingw_vprintf`, `__mingw_vsnprintf`, and `__mingw_vfscanf`.

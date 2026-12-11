@@ -9,12 +9,12 @@ As well as the codec assembly (Delta.Wsq.dll) a plugin for [Paint.NET](http://ww
 
 **NOTES:** 
 
-* The provided solution should build with either Visual Studio 2010 or 2012, but in the latter case, Visual Studio 2010 (or at least,
-the Visual Studio 2010 C++ compiler) should be installed.
+* The managed projects target .NET 8 (`net8.0-windows`); the native `nbis` project needs the Visual Studio 2022 C++ toolset. 
+Open **Delta.Wsq.sln** in Visual Studio 2022 to build everything.
 
 * The provided **build.cmd** script builds all configuration and platforms.
 
-*__TODO:__ Document a bit how to build from NIST source code.*
+* Building the native DLLs (and the NBIS static libraries from the NIST source code) is described in [nbis/BUILDING.md](nbis/BUILDING.md).
 
 -----------------------------------------------------------------------------------------
 * License: [Ms-RL][msrl]
