@@ -5,7 +5,6 @@ namespace Delta.Wsq
 {
     internal static class NativeMethods
     {
-        //private const string prefix = "nistbio";
         private const string dllPrefix = "nbis";
 #if DEBUG
         private const string dllSuffix = "d";

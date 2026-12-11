@@ -6,55 +6,6 @@ namespace Delta.Wsq
 {
     partial class Conversions
     {
-        //public static unsafe RawImageData WpfImageToImageInfo(BitmapImage image)
-        //{
-        //    if (image == null) throw new ArgumentException("image");
-
-        //    // 16bpp grayscale is not really supported by the underlying codec.
-        //    if (/* image.Format != PixelFormats.Gray16 && */ image.Format != PixelFormats.Gray8)
-        //        throw new ArgumentException("Unsupported image format.");
-
-        //    return null;
-        //    //if (image.PixelFormat != PixelFormat.Format16bppGrayScale && image.PixelFormat != PixelFormat.Format8bppIndexed)
-        //    //    throw new ArgumentException("Unsupported image format.");
-
-        //    //var info = new WsqImageInfo()
-        //    //{
-        //    //    Resolution = (int)image.HorizontalResolution,
-        //    //    Width = image.Width,
-        //    //    Height = image.Height,
-        //    //    Lossy = true,
-        //    //    PixelDepth = image.PixelFormat == PixelFormat.Format8bppIndexed ? 8 : 16
-        //    //};
-
-        //    //var mul = info.PixelDepth == 8 ? 1 : 2;
-        //    //var w = info.Width;
-        //    //var h = info.Height;
-
-        //    //info.Data = new byte[w * h * mul];
-        //    //var bmpData = image.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, image.PixelFormat);
-        //    //try
-        //    //{
-        //    //    fixed (byte* infoData = info.Data)
-        //    //    {
-        //    //        var dest = infoData;
-        //    //        var source = (byte*)bmpData.Scan0;
-        //    //        for (int i = 0; i < h; i++)
-        //    //        {
-        //    //            NativeMethods.CopyMemory(dest, source, w * mul);
-        //    //            dest += w * mul;
-        //    //            source += bmpData.Stride;
-        //    //        }
-        //    //    }
-        //    //}
-        //    //finally
-        //    //{
-        //    //    image.UnlockBits(bmpData);
-        //    //}
-
-        //    //return info;
-        //}
-
         public static BitmapSource ImageInfoToWpfImage(RawImageData info)
         {
             const int defaultDpi = 96; // Use this one if resolution not set in the wsq file.

@@ -82,9 +82,6 @@ namespace Delta.Wsq
         private static readonly float crb = Constants.MaxCompressionRatio;
 
 
-        // The reversed relation gives:
-        // Q = a * Cr + b with a = -99/97 and b = 1 - 100 * a
-                
         public static float QualityToCompressionRatio(int quality)
         {
             var q = (float)SafeQuality(quality);
@@ -97,11 +94,10 @@ namespace Delta.Wsq
             return (int)Math.Round(qa * cr + qb);
         }
 
-        // We limit the quality to the range [1;98], because;
-        // When quality = 100, the codec fails (memory allocation error)
-        // When quality = 99, strange artifacts appear.
-        // With quality = 98, the image seems correct.
-        //For the same reason, the Compression ratio is clamped to [3;100] 
+        // Out-of-range inputs are clamped rather than rejected: the quality to
+        // [MinQuality;MaxQuality] and the compression ratio to
+        // [MinCompressionRatio;MaxCompressionRatio] (see above for why the codec
+        // cannot be driven outside that compression ratio range).
 
         private static int SafeQuality(int quality)
         {
