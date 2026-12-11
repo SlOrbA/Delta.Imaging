@@ -207,11 +207,17 @@ namespace Delta.ImageRenameTool
             {
                 var filters = tbFilter.Text.Split(';');
 
+                // A file matching several filters (e.g. "*.jpg;IMG*") must be listed
+                // only once: a second entry could never be renamed.
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var filter in filters)
                 {
                     var files = Directory.GetFiles(tbDirectory.Text, filter, SearchOption.TopDirectoryOnly);
                     foreach (var file in files)
-                        result.Add(new FileRenameInfo(file));
+                    {
+                        if (seen.Add(file))
+                            result.Add(new FileRenameInfo(file));
+                    }
                 }
             }
             catch (Exception ex)
