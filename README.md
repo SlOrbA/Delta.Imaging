@@ -17,7 +17,7 @@ Imaging libraries and tools, all sharing the [Ms-RL][msrl] license.
 
 ### Using Delta.Wsq
 
-The library requires `nbis32.dll` (32-bit) and `nbis64.dll` (64-bit) in the application directory. Download the latest pre-built DLLs from the [Releases](https://github.com/SlOrbA/Delta.Imaging/releases) page.
+The library requires `nbis32.dll` (32-bit) and `nbis64.dll` (64-bit) in the application directory (`nbis32d.dll` / `nbis64d.dll` when Delta.Wsq itself is built in Debug). Download the latest pre-built DLLs from the [Releases](https://github.com/SlOrbA/Delta.Imaging/releases) page.
 
 **DLL Features:**
 - ✅ **No Redistributable dependency** — Built with static CRT (`/MT`)
@@ -62,10 +62,12 @@ The DLLs are built from NBIS C source using MSYS2 + MSVC. See [`Delta.Wsq/nbis/B
 ## Running tests
 
 ```
-dotnet test Delta.Wsq/tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj
+dotnet test Delta.Wsq/tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj --configuration Release
 ```
 
 > **Note:** Tests require `nbis32.dll` / `nbis64.dll` in `Delta.Wsq/dependencies/`. Download them from the latest release or build them first.
+>
+> Debug builds of Delta.Wsq load `nbis32d.dll` / `nbis64d.dll` instead. These are not part of the releases: build the `nbis` project in Debug, or test in Release as shown above.
 
 ## Credits
 

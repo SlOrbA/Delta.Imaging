@@ -36,11 +36,11 @@ Thank you for your interest in contributing to Delta.Imaging! This guide explain
 ### Building Locally
 
 ```bash
-# Build C# libraries
-dotnet build Delta.Wsq/
+# Build the C# library
+dotnet build Delta.Wsq/Delta.Wsq/Delta.Wsq.csproj
 
-# Run tests
-dotnet test Delta.Wsq/tests/
+# Run tests (needs nbis32.dll / nbis64.dll in Delta.Wsq/dependencies/, see README.md)
+dotnet test Delta.Wsq/tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj --configuration Release
 
 # Build NBIS DLLs (Windows only, requires MSYS2 + MSVC)
 # Use GitHub Actions instead for cross-platform builds
@@ -65,7 +65,7 @@ dotnet test Delta.Wsq/tests/
 
 **Run tests:**
 ```bash
-dotnet test Delta.Wsq/tests/ --configuration Release --verbosity normal
+dotnet test Delta.Wsq/tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj --configuration Release --verbosity normal
 ```
 
 **Test coverage:**
@@ -85,7 +85,7 @@ dotnet test Delta.Wsq/tests/ --configuration Release --verbosity normal
 
 2. **Run all tests locally**:
    ```bash
-   dotnet test Delta.Wsq/tests/ --configuration Release
+   dotnet test Delta.Wsq/tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj --configuration Release
    ```
 
 3. **Check code style**:

@@ -23,18 +23,20 @@ Delta.Imaging/
 │   ├── tests/              # Test projects
 │   │   ├── Delta.Wsq.Tests/      # Unit tests (xUnit)
 │   │   └── TestApplication/      # Manual test GUI
-│   ├── dependencies/       # External libraries (Paint.NET DLLs)
+│   ├── PdnWsq/             # Paint.NET file type plugin
+│   ├── dependencies/       # External libraries (Paint.NET DLLs); nbis DLLs go here
 │   └── images/             # Test WSQ files
 ├── Delta.ImageRenameTool/  # Image renaming utility
 ├── .github/workflows/      # CI/CD automation
 │   ├── ci.yml              # Lint → build DLL → tests + SonarCloud
 │   ├── build-nbis-dll.yml  # Build nbis DLLs (reusable; optional NBIS source build)
 │   └── release.yml         # Attach DLLs + static libs to GitHub Releases
-└── Documentation/
-    ├── README.md           # Project overview
-    ├── CHANGELOG.md        # Version history
-    ├── FUTURE_IMPROVEMENTS.md  # Roadmap
-    └── DEVELOPERS.md       # This file
+├── README.md               # Project overview
+├── CHANGELOG.md            # Version history
+├── CONTRIBUTING.md         # Contribution guidelines
+├── IMPROVEMENTS.md         # Past improvement notes
+├── FUTURE_IMPROVEMENTS.md  # Roadmap
+└── DEVELOPERS.md           # This file
 ```
 
 ## Technology Stack
@@ -113,8 +115,12 @@ Current coverage:
 Run tests:
 ```bash
 cd Delta.Wsq
-dotnet test tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj
+dotnet test tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj --configuration Release
 ```
+
+Use `Release` unless you have built the `nbis` project in Debug: a Debug build of
+Delta.Wsq loads `nbis32d.dll` / `nbis64d.dll` (see `NativeMethods.cs`), which are not
+shipped in the releases.
 
 ### Automated Testing
 
@@ -198,12 +204,12 @@ If NBIS source needs updating:
 
 ### Releasing a New Version
 
-1. Update version in `Delta.Wsq/Properties/AssemblyInfo.cs`
+1. Update version in `Delta.Wsq/Delta.Wsq/Properties/AssemblyInfo.cs`
 2. Update `CHANGELOG.md`
-3. Commit: `git commit -am "Bump version to X.Y.Z"`
-4. Tag: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`
-5. Push: `git push --tags`
-6. GitHub Actions builds & creates release automatically
+3. Commit: `git commit -am "Bump version to X.Y.Z"` and get it onto `master`
+4. Create a GitHub Release with a new tag `vX.Y.Z` on that commit
+5. `release.yml` runs when the release is created, builds the DLLs and attaches
+   them (and the static libraries) to it. Pushing a tag alone does not start it.
 
 ## Troubleshooting
 
@@ -223,7 +229,14 @@ If NBIS source needs updating:
 
 **Cause:** DLL path wrong or artifact not downloaded
 
-**Solution:** Check the `test` job in `ci.yml` flattens the artifact structure correctly
+**Solution:** Check the `test` job in `ci.yml` flattens the artifact structure correctly.
+Locally, put the DLLs in `Delta.Wsq/dependencies/` before building the test project.
+
+### Tests fail: "Unable to load DLL 'nbis64d.dll'"
+
+**Cause:** The tests were built in Debug, where Delta.Wsq loads the `d`-suffixed DLLs
+
+**Solution:** Run with `--configuration Release`, or build the `nbis` project in Debug
 
 ### "Node.js 20 actions are deprecated" warnings
 
@@ -242,11 +255,10 @@ Future: Add benchmarking with BenchmarkDotNet
 ## Security
 
 - No external dependencies on suspicious packages
-- Dependabot enabled for automated CVE scanning
+- Dependabot alerts depend on the repository settings; there is no
+  `.github/dependabot.yml`, so no automated update PRs are configured
 - No hardcoded secrets
 - MSVC uses `/SDL` (security enhancements) flag
-
-See also: `.github/dependabot.yml`
 
 ## Resources
 
