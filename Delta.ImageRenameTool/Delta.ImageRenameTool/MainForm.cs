@@ -26,7 +26,7 @@ namespace Delta.ImageRenameTool
         {
             InitializeComponent();
 
-            nudFirstIndex.Maximum = 0M;
+            nudFirstIndex.Minimum = 0M;
             nudFirstIndex.Maximum = decimal.MaxValue;
         }
 
