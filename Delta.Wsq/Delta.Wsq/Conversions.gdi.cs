@@ -14,6 +14,11 @@ namespace Delta.Wsq
             if (info.PixelDepth != 8) throw new NotSupportedException(
                 "Source image must have a pixel depth of exactly 8 bpp.");
 
+            // The rows are copied with raw pointers below: a buffer shorter than
+            // the dimensions claim would be read past its end.
+            if ((long)info.Width * info.Height > info.Data.Length) throw new ArgumentException(
+                "Data must hold at least Width * Height bytes.", "info");
+
             var pformat = info.PixelDepth == 8 ?
                 PixelFormat.Format8bppIndexed : PixelFormat.Format16bppGrayScale;
 

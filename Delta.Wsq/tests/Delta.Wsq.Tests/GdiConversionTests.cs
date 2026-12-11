@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using Xunit;
@@ -42,6 +43,44 @@ namespace Delta.Wsq.Tests
                 Assert.Equal(60, raw.Data[y * Width + 2]);
                 Assert.Equal(220, raw.Data[y * Width + Width - 3]);
             }
+        }
+
+        [Fact]
+        public void ImageInfoToGdiImage_CopiesRowsAndResolution()
+        {
+            // Width 5: the 8bpp scanline is padded to 8 bytes.
+            var raw = new RawImageData
+            {
+                Width = 5,
+                Height = 3,
+                PixelDepth = 8,
+                Resolution = 500,
+                Data = new byte[5 * 3]
+            };
+            for (var i = 0; i < raw.Data.Length; i++)
+                raw.Data[i] = (byte)(i * 10);
+
+            using var bitmap = Conversions.ImageInfoToGdiImage(raw);
+            var back = Conversions.GdiImageToImageInfo(bitmap);
+
+            Assert.Equal(PixelFormat.Format8bppIndexed, bitmap.PixelFormat);
+            Assert.Equal(500f, bitmap.HorizontalResolution);
+            Assert.Equal(raw.Data, back.Data);
+        }
+
+        [Fact]
+        public void ImageInfoToGdiImage_DataShorterThanDimensions_Throws()
+        {
+            var raw = new RawImageData
+            {
+                Width = 16,
+                Height = 16,
+                PixelDepth = 8,
+                Resolution = 500,
+                Data = new byte[16 * 16 - 1]
+            };
+
+            Assert.Throws<ArgumentException>(() => Conversions.ImageInfoToGdiImage(raw));
         }
 
         [Fact]
