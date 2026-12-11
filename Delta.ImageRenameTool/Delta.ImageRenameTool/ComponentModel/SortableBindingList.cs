@@ -53,8 +53,7 @@ namespace Delta.ImageRenameTool.ComponentModel
 
             ResetItems(cachedOrderByExpressions[cacheKey](originalList).ToList());
             ResetBindings();
-            sortDirection = sortDirection == ListSortDirection.Ascending ?
-                ListSortDirection.Descending : ListSortDirection.Ascending;
+            sortDirection = direction;
         }
 
         protected override void RemoveSortCore() => ResetItems(originalList);
