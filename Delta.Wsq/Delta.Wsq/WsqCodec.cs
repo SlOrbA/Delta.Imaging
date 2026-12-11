@@ -13,10 +13,20 @@ namespace Delta.Wsq
         /// <param name="bitrate">The bit rate (in bits per pixels).</param>
         /// <param name="comment">An optional comment that is added to the WSQ image.</param>
         /// <returns>WSQ Encoded image.</returns>
+        /// <exception cref="ArgumentException">
+        /// The image dimensions are not positive, or its data holds fewer than Width * Height bytes.
+        /// </exception>
         public static byte[] Encode(RawImageData image, float bitrate, string comment)
         {
             if (image == null || image.IsEmpty)
                 return new byte[0];
+
+            // The native encoder reads Width * Height bytes (one per pixel) from
+            // the buffer; a shorter buffer would make it read past the end.
+            if (image.Width <= 0 || image.Height <= 0 ||
+                (long)image.Width * image.Height > image.Data.Length)
+                throw new ArgumentException(
+                    "Image dimensions must be positive and Data must hold at least Width * Height bytes.", "image");
 
             var inputData = image.Data;
             var inputDataPtr = Marshal.AllocHGlobal(inputData.Length);

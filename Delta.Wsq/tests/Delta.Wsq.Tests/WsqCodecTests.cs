@@ -79,6 +79,29 @@ namespace Delta.Wsq.Tests
             Assert.Empty(result);
         }
 
+        [Fact]
+        public void Encode_DataShorterThanDimensions_Throws()
+        {
+            // The native encoder would read past the end of the buffer.
+            var raw = MakeSyntheticImage(64, 64);
+            raw.Data = new byte[64 * 64 - 1];
+
+            Assert.Throws<ArgumentException>(() => WsqCodec.Encode(raw, 0.75f, null));
+        }
+
+        [Theory]
+        [InlineData(0, 64)]
+        [InlineData(64, 0)]
+        [InlineData(-64, -64)]
+        public void Encode_NonPositiveDimensions_Throws(int width, int height)
+        {
+            var raw = MakeSyntheticImage(64, 64);
+            raw.Width = width;
+            raw.Height = height;
+
+            Assert.Throws<ArgumentException>(() => WsqCodec.Encode(raw, 0.75f, null));
+        }
+
         // ── Round-trip ────────────────────────────────────────────────────────
 
         [Fact]
