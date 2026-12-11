@@ -66,11 +66,15 @@ NISTWSQ_API int __cdecl wsq_get_comments(
 	byte** comments = nullptr;
 	int ccount = 0;
 
+	// Nothing is handed to the caller unless the whole header was read.
+	*comments_count = 0;
+	*comments_data = nullptr;
+
 	// Get SOI
 	if(ret = getc_marker_wsq(&marker, SOI_WSQ, &cbufptr, ebufptr))
 		return ret;
 
-	// Get next marker. 
+	// Get next marker.
 	if(ret = getc_marker_wsq(&marker, ANY_WSQ, &cbufptr, ebufptr))
 		return ret;
 
@@ -79,31 +83,39 @@ NISTWSQ_API int __cdecl wsq_get_comments(
 	{
 		if(marker == COM_WSQ)
 		{
-			byte* current_comment;
+			byte* current_comment = nullptr;
 			if(ret = getc_comment(&current_comment, &cbufptr, ebufptr))
-				return ret;
+				break;
 
-			ccount++;
-			byte** array = (byte**)malloc(sizeof(byte*) * ccount);
-			if (ccount > 1)
+			byte** array = (byte**)realloc(comments, sizeof(byte*) * (ccount + 1));
+			if (array == nullptr)
 			{
-				for (int i = 0; i < ccount - 1; i++)
-					array[i] = comments[i];
-				free(comments);
+				free(current_comment);
+				ret = -1;
+				break;
 			}
 
-			array[ccount - 1] = current_comment;
+			array[ccount++] = current_comment;
 			comments = array;
 		}
 		else // skip
 		{
 			if(ret = getc_skip_marker_segment(marker, &cbufptr, ebufptr))
-				return ret;
+				break;
 		}
 
 		// get next marker
 		if (ret = getc_marker_wsq(&marker, ANY_WSQ, &cbufptr, ebufptr))
-			return ret;
+			break;
+	}
+
+	if (ret)
+	{
+		// Truncated or corrupt header: release the comments read so far.
+		for (int i = 0; i < ccount; i++)
+			free(comments[i]);
+		free(comments);
+		return ret;
 	}
 
 	*comments_count = ccount;

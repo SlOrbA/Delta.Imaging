@@ -153,6 +153,25 @@ namespace Delta.Wsq.Tests
             Assert.Empty(result);
         }
 
+        [Fact]
+        public void GetComments_TruncatedAfterComment_ReturnsEmptyArray()
+        {
+            // Cut the stream a few bytes after the comment segment: the native
+            // side has already read comments when it hits the end of the data
+            // and must release them and report failure.
+            const string comment = "truncated wsq test";
+            var encoded = WsqCodec.Encode(MakeSyntheticImage(64, 64), 0.75f, comment);
+            var commentIndex = IndexOfAscii(encoded, comment);
+            Assert.True(commentIndex > 0);
+            var truncated = new byte[commentIndex + comment.Length + 3];
+            Array.Copy(encoded, truncated, truncated.Length);
+
+            var result = WsqCodec.GetComments(truncated);
+
+            Assert.NotNull(result);
+            Assert.Empty(result);
+        }
+
         // ── Edge cases & parametrized tests ───────────────────────────────────
 
         [Theory]
@@ -236,6 +255,20 @@ namespace Delta.Wsq.Tests
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
+
+        private static int IndexOfAscii(byte[] data, string text)
+        {
+            for (int i = 0; i + text.Length <= data.Length; i++)
+            {
+                int j = 0;
+                while (j < text.Length && data[i + j] == (byte)text[j])
+                    j++;
+                if (j == text.Length)
+                    return i;
+            }
+
+            return -1;
+        }
 
         private static RawImageData MakeSyntheticImage(int width, int height)
         {
