@@ -16,7 +16,7 @@ namespace Delta.ImageRenameTool
     public partial class MainForm : Form
     {
         private static readonly string okStatus = "OK";
-        private Thread currentPreviewThread = null;
+        private int previewVersion;
         private bool loaded = false;
 
         /// <summary>
@@ -124,28 +124,52 @@ namespace Delta.ImageRenameTool
             if (data == null) return;
             var enableExifRotation = EnableAutoRotatePreview;
 
+            // Thread.Abort is not supported on .NET (PlatformNotSupportedException),
+            // so a superseded preview is not killed: it notices that a newer one
+            // was requested and drops its result instead.
+            var version = Interlocked.Increment(ref previewVersion);
             var thread = new Thread((state) =>
             {
-                wpfViewer.LoadImageAsync(data, enableExifRotation);
-
-                var bitmap = ReadBitmap(data.GetFileName());
-                pg.Invoke(new Action(() => pg.SelectedObject = bitmap));
-                rtb.Invoke(new Action(() =>
+                try
                 {
-                    rtb.Clear();
-                    if (data.Exif == null) return;
-                    foreach (var pair in data.Exif)
-                        rtb.AppendText($"{pair.Key}: {pair.Value}\r\n");
-                }));
+                    wpfViewer.LoadImageAsync(data, enableExifRotation);
+                    if (version != Volatile.Read(ref previewVersion)) return;
+
+                    string status;
+                    var bitmap = ReadBitmap(data.GetFileName(), out status);
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (version != previewVersion)
+                        {
+                            if (bitmap != null) bitmap.Dispose();
+                            return;
+                        }
+
+                        statusLabel.Text = status;
+                        pg.SelectedObject = bitmap;
+                        rtb.Clear();
+                        if (data.Exif == null) return;
+                        foreach (var pair in data.Exif)
+                            rtb.AppendText($"{pair.Key}: {pair.Value}\r\n");
+                    }));
+                }
+                catch (InvalidOperationException)
+                {
+                    // The form was closed while the preview was loading.
+                }
+                catch (OperationCanceledException)
+                {
+                    // The WPF dispatcher was shut down while the preview was loading.
+                }
             });
 
-            if (currentPreviewThread != null)
-                currentPreviewThread.Abort();
-            currentPreviewThread = thread;
-            currentPreviewThread.Start();
+            // Must not keep the process alive once the form is closed.
+            thread.IsBackground = true;
+            thread.Start();
         }
 
-        private Bitmap ReadBitmap(string filename)
+        // Runs on the preview thread: must not touch any control.
+        private static Bitmap ReadBitmap(string filename, out string status)
         {
             Bitmap bitmap = null;
             try
@@ -157,13 +181,12 @@ namespace Delta.ImageRenameTool
                     stream.Close();
                 }
 
-                statusLabel.Text = okStatus;
+                status = okStatus;
             }
             catch (Exception ex)
             {
                 // An error occurred while loading the image file (maybe it does not exist any more...)
-                // Let's make an image indicating the problem.
-                statusLabel.Text = $"Error: {ex.Message}";
+                status = $"Error: {ex.Message}";
             }
 
             return bitmap;
