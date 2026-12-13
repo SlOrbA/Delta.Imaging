@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `Conversions.ImageInfoToGdiImage` throws `ArgumentException` when `RawImageData.Data` holds fewer than `Width * Height` bytes
+- Delta.ImageRenameTool: a file matching several filters is listed once; "Rename" without a generated name no longer replaces an `OK` result with an error; an unparsable EXIF date tag no longer hides the remaining date tags; the grid reports the sort direction that was actually applied
+
+### Added
+- Tests for the quality / compression ratio / bit rate helpers of `WsqCodec`
+
 ## [2.0.0] - 2026-11-25
 
 ### Fixed

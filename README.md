@@ -71,7 +71,7 @@ The DLLs are built from NBIS C source using MSYS2 + MSVC. See [`Delta.Wsq/nbis/B
 ## Running tests
 
 ```
-dotnet test Delta.Wsq/tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj
+dotnet test Delta.Wsq/tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj --configuration Release
 ```
 
 > **Note:** Tests require `nbis32.dll` / `nbis64.dll` in `Delta.Wsq/dependencies/`. Download them from the latest release or build them first.

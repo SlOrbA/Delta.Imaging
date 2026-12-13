@@ -143,6 +143,11 @@ namespace Delta.ImageRenameTool
 
         public void Rename()
         {
+            // No name was generated (Preview not run, or the file was already
+            // renamed): there is nothing to do. Without this check, File.Move
+            // fails and overwrites a previous "OK" result with an error.
+            if (string.IsNullOrEmpty(NewFileName)) return;
+
             try
             {
                 var newFile = Path.Combine(Path.GetDirectoryName(file), NewFileName);
@@ -166,20 +171,18 @@ namespace Delta.ImageRenameTool
             cacheExifDateTime = DateTime.MinValue;
             if (exif == null) return cacheExifDateTime;
 
-            try
+            foreach (var key in new[] { "DTDigitized", "DTOrig", "Date Time" })
             {
-                foreach (var key in new[] { "DTDigitized", "DTOrig", "Date Time" })
-                {
-                    // Use Date Time as a last resort because it gest modified when image is copied (at least in Win8)
-                    if (!exif.ContainsKey(key)) continue;
+                // Use Date Time as a last resort because it gets modified when image is copied (at least in Win8)
+                if (!exif.ContainsKey(key)) continue;
 
-                    cacheExifDateTime = DateTime.ParseExact(exif[key], "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
-                    break;
-                }
-            }
-            catch (Exception ex)
-            {
-                var debugException = ex;
+                // An unparsable value must not prevent trying the remaining tags.
+                DateTime parsed;
+                if (!DateTime.TryParseExact(exif[key], "yyyy:MM:dd HH:mm:ss",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed)) continue;
+
+                cacheExifDateTime = parsed;
+                break;
             }
 
             return cacheExifDateTime;

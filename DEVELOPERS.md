@@ -23,7 +23,8 @@ Delta.Imaging/
 │   ├── tests/              # Test projects
 │   │   ├── Delta.Wsq.Tests/      # Unit tests (xUnit)
 │   │   └── TestApplication/      # Manual test GUI
-│   ├── dependencies/       # External libraries (Paint.NET DLLs)
+│   ├── PdnWsq/             # Paint.NET file type plugin
+│   ├── dependencies/       # External libraries (Paint.NET DLLs); nbis DLLs go here
 │   └── images/             # Test WSQ files
 ├── Delta.ImageRenameTool/  # Image renaming utility
 ├── .github/workflows/      # CI/CD automation
@@ -112,7 +113,7 @@ Current coverage:
 Run tests:
 ```bash
 cd Delta.Wsq
-dotnet test tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj
+dotnet test tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj --configuration Release
 ```
 
 ### Automated Testing
@@ -246,7 +247,8 @@ If NBIS source needs updating:
 
 **Cause:** DLL path wrong or artifact not downloaded
 
-**Solution:** Check the `test` job in `ci.yml` flattens the artifact structure correctly
+**Solution:** Check the `test` job in `ci.yml` flattens the artifact structure correctly.
+Locally, put the DLLs in `Delta.Wsq/dependencies/` before building the test project.
 
 ### "Node.js 20 actions are deprecated" warnings
 
@@ -265,11 +267,10 @@ Future: Add benchmarking with BenchmarkDotNet
 ## Security
 
 - No external dependencies on suspicious packages
-- Dependabot enabled for automated CVE scanning
+- Dependabot alerts depend on the repository settings; there is no
+  `.github/dependabot.yml`, so no automated update PRs are configured
 - No hardcoded secrets
 - MSVC uses `/SDL` (security enhancements) flag
-
-See also: `.github/dependabot.yml`
 
 ## Resources
 

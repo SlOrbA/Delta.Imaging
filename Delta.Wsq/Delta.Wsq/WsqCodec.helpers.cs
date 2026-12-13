@@ -89,9 +89,6 @@ namespace Delta.Wsq
         private static readonly float crb = Constants.MaxCompressionRatio;
 
 
-        // The reversed relation gives:
-        // Q = a * Cr + b with a = -99/97 and b = 1 - 100 * a
-                
         public static float QualityToCompressionRatio(int quality)
         {
             var q = (float)SafeQuality(quality);

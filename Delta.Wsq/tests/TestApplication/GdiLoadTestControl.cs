@@ -13,7 +13,6 @@ namespace TestApplication
         public GdiLoadTestControl()
         {
             InitializeComponent();
-            fileBox.Text = @"C:\Temp\ldsdump\DG3_0_0_f0.wsq";
         }
 
         private static string NormalizeComment(string comment, int tabc)
