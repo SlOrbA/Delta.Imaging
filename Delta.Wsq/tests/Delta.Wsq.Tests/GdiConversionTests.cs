@@ -84,6 +84,54 @@ namespace Delta.Wsq.Tests
         }
 
         [Fact]
+        public void GdiConversions_NullOrInvalidImage_Throw()
+        {
+            Assert.Throws<ArgumentNullException>(() => Conversions.To8bppBitmap(null));
+            Assert.Throws<ArgumentNullException>(() => Conversions.GdiImageToImageInfo(null));
+            Assert.Throws<ArgumentNullException>(() => Conversions.ImageInfoToGdiImage(null));
+            Assert.Throws<ArgumentException>(() => Conversions.ImageInfoToGdiImage(new RawImageData()));
+            Assert.Throws<NotSupportedException>(() => Conversions.ImageInfoToGdiImage(
+                new RawImageData { Width = 4, Height = 4, PixelDepth = 16, Data = new byte[32] }));
+            Assert.Throws<ArgumentNullException>(() => new WsqEncoder().EncodeGdi(null));
+            Assert.Throws<ArgumentNullException>(() => new WsqDecoder().DecodeGdi(null));
+            Assert.Throws<ArgumentNullException>(() => new WsqDecoder().Decode(Array.Empty<byte>()));
+
+            using var color = new Bitmap(4, 4, PixelFormat.Format24bppRgb);
+            Assert.Throws<ArgumentException>(() => Conversions.GdiImageToImageInfo(color)); // not 8 bpp
+        }
+
+        // Documented in Delta.Wsq/README.md.
+        [Fact]
+        public void WsqDecoder_UndecodableData_Throws()
+        {
+            var garbage = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+
+            Assert.Throws<WsqException>(() => new WsqDecoder().Decode(garbage));
+            Assert.Throws<WsqException>(() => new WsqDecoder().DecodeGdi(garbage));
+            Assert.Throws<WsqException>(() => new WsqDecoder().DecodeWpf(garbage));
+        }
+
+        [Fact]
+        public void EncodeGdi_ColorBitmapWithoutConversion_Throws()
+        {
+            using var color = MakeColorBitmap();
+
+            Assert.Throws<ArgumentException>(() => new WsqEncoder().EncodeGdi(color, autoConvertToGrayscale: false));
+        }
+
+        [Fact]
+        public void ImageInfoToGdiImage_SetsResolutionOrFallsBackTo96Dpi()
+        {
+            var info = new RawImageData { Width = 4, Height = 4, PixelDepth = 8, Resolution = 500, Data = new byte[16] };
+            using var withResolution = Conversions.ImageInfoToGdiImage(info);
+            Assert.Equal(500f, withResolution.HorizontalResolution);
+
+            info.Resolution = 0;
+            using var withoutResolution = Conversions.ImageInfoToGdiImage(info);
+            Assert.Equal(96f, withoutResolution.HorizontalResolution);
+        }
+
+        [Fact]
         public void EncodeGdi_ColorBitmap_RoundTripsDimensions()
         {
             using var input = MakeColorBitmap();

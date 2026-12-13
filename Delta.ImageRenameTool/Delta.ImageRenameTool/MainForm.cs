@@ -16,7 +16,10 @@ namespace Delta.ImageRenameTool
     public partial class MainForm : Form
     {
         private static readonly string okStatus = "OK";
-        private int previewVersion;
+        // Incremented for every preview request; a preview thread that is no
+        // longer the latest one drops its result. (Thread.Abort is not
+        // supported on .NET.)
+        private int previewGeneration;
         private bool loaded = false;
 
         /// <summary>
@@ -55,6 +58,8 @@ namespace Delta.ImageRenameTool
 
         protected override void OnClosed(EventArgs e)
         {
+            // Any preview still being loaded must not touch the closed form.
+            Interlocked.Increment(ref previewGeneration);
             if (EnableImagePreview) Properties.Settings.Default.SplitterRatio =
                 split.Orientation == Orientation.Horizontal ?
                 (double)split.Panel1.Height / split.Height :
@@ -124,51 +129,56 @@ namespace Delta.ImageRenameTool
             if (data == null) return;
             var enableExifRotation = EnableAutoRotatePreview;
 
-            // Thread.Abort is not supported on .NET (PlatformNotSupportedException),
-            // so a superseded preview is not killed: it notices that a newer one
-            // was requested and drops its result instead.
-            var version = Interlocked.Increment(ref previewVersion);
+            // This method runs on the UI thread, and so do the callbacks below:
+            // a check made inside a callback cannot be overtaken by a newer request.
+            var generation = Interlocked.Increment(ref previewGeneration);
+            Func<bool> isCurrent = () => generation == Volatile.Read(ref previewGeneration);
+
             var thread = new Thread((state) =>
             {
+                Bitmap bitmap = null;
                 try
                 {
-                    wpfViewer.LoadImageAsync(data, enableExifRotation);
-                    if (version != Volatile.Read(ref previewVersion)) return;
+                    if (!isCurrent()) return;
+                    wpfViewer.LoadImageAsync(data, enableExifRotation, isCurrent);
+                    if (!isCurrent()) return; // superseded meanwhile: do not decode the file at all
 
                     string status;
-                    var bitmap = ReadBitmap(data.GetFileName(), out status);
-                    BeginInvoke(new Action(() =>
+                    bitmap = ReadBitmap(data.GetFileName(), out status);
+                    pg.Invoke(new Action(() =>
                     {
-                        if (version != previewVersion)
+                        var result = bitmap;
+                        bitmap = null; // handled from here on
+                        if (!isCurrent())
                         {
-                            if (bitmap != null) bitmap.Dispose();
+                            // A newer selection is being shown: drop this result.
+                            if (result != null) result.Dispose();
                             return;
                         }
 
                         statusLabel.Text = status;
-                        pg.SelectedObject = bitmap;
+                        pg.SelectedObject = result;
                         rtb.Clear();
                         if (data.Exif == null) return;
                         foreach (var pair in data.Exif)
                             rtb.AppendText($"{pair.Key}: {pair.Value}\r\n");
                     }));
                 }
-                catch (InvalidOperationException)
+                catch (Exception ex) when (ex is InvalidOperationException || ex is OperationCanceledException)
                 {
-                    // The form was closed while the preview was loading.
-                }
-                catch (OperationCanceledException)
-                {
-                    // The WPF dispatcher was shut down while the preview was loading.
+                    // The form was closed while the preview was loading: its
+                    // controls (ObjectDisposedException) or their dispatcher are
+                    // gone, and there is nothing left to update.
+                    if (bitmap != null) bitmap.Dispose();
                 }
             });
 
-            // Must not keep the process alive once the form is closed.
             thread.IsBackground = true;
             thread.Start();
         }
 
-        // Runs on the preview thread: must not touch any control.
+        // Called on the preview thread: returns the status text instead of
+        // touching the UI.
         private static Bitmap ReadBitmap(string filename, out string status)
         {
             Bitmap bitmap = null;
@@ -324,6 +334,8 @@ namespace Delta.ImageRenameTool
             {
                 split.SplitterDistance = split.Orientation == Orientation.Horizontal ?
                     split.Height : split.Width;
+                // Cancel a preview that is still being loaded.
+                Interlocked.Increment(ref previewGeneration);
                 wpfViewer.ResetImage();
             }
             else

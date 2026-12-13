@@ -5,15 +5,38 @@ namespace Delta.Wsq
 {
     internal static class NativeMethods
     {
-        private const string dllPrefix = "nbis";
-#if DEBUG
-        private const string dllSuffix = "d";
-#else
-        private const string dllSuffix = "";
-#endif
+        //private const string prefix = "nistbio";
+        // The same DLL names in Debug and Release builds of this assembly, and in
+        // all configurations of nbis.vcxproj: releases ship nbis32.dll / nbis64.dll
+        // only. To debug the native code, build a Debug configuration of nbis.
+        private const string x86Dll = "nbis32.dll";
+        private const string x64Dll = "nbis64.dll";
 
-        private const string x86Dll = dllPrefix + "32" + dllSuffix + ".dll";
-        private const string x64Dll = dllPrefix + "64" + dllSuffix + ".dll";
+        /// <summary>
+        /// The native library for a process architecture. There are builds for
+        /// x86 and x64 only; e.g. an ARM64 process cannot load either of them.
+        /// </summary>
+        internal static string GetLibraryName(Architecture architecture)
+        {
+            switch (architecture)
+            {
+                case Architecture.X86: return x86Dll;
+                case Architecture.X64: return x64Dll;
+                default:
+                    throw new PlatformNotSupportedException(string.Format(
+                        "Delta.Wsq has native codec libraries for x86 and x64 processes only; this process is {0}.",
+                        architecture));
+            }
+        }
+
+        private static bool Use64BitLibrary
+        {
+            get { return GetLibraryName(RuntimeInformation.ProcessArchitecture) == x64Dll; }
+        }
+
+        // NBIS keeps its codec state in global variables (see nbis/include/wsq.h),
+        // so calls into the DLL must never run concurrently.
+        private static readonly object nativeLock = new object();
 
         // The nbis DLL exports are __cdecl (see nbis/nistwsq.h). DllImport defaults
         // to StdCall, which on x86 leaves the arguments on the stack after every
@@ -103,9 +126,12 @@ namespace Delta.Wsq
             IntPtr inputData,
             int inputLength)
         {
-            return IntPtr.Size == 8 ?
-                wsq_decode64(out outputData, out width, out height, out depth, out dpi, out lossyflag, inputData, inputLength) :
-                wsq_decode32(out outputData, out width, out height, out depth, out dpi, out lossyflag, inputData, inputLength);
+            lock (nativeLock)
+            {
+                return Use64BitLibrary ?
+                    wsq_decode64(out outputData, out width, out height, out depth, out dpi, out lossyflag, inputData, inputLength) :
+                    wsq_decode32(out outputData, out width, out height, out depth, out dpi, out lossyflag, inputData, inputLength);
+            }
         }
 
         public static int wsq_get_comments(
@@ -114,9 +140,12 @@ namespace Delta.Wsq
             IntPtr inputData,
             int inputLength)
         {
-            return IntPtr.Size == 8 ?
-                wsq_get_comments64(out commentData, out commentsCount, inputData, inputLength) :
-                wsq_get_comments32(out commentData, out commentsCount, inputData, inputLength);
+            lock (nativeLock)
+            {
+                return Use64BitLibrary ?
+                    wsq_get_comments64(out commentData, out commentsCount, inputData, inputLength) :
+                    wsq_get_comments32(out commentData, out commentsCount, inputData, inputLength);
+            }
         }
 
         public static int wsq_encode(
@@ -130,16 +159,22 @@ namespace Delta.Wsq
             int dpi,
             string comment_text)
         {
-            return IntPtr.Size == 8 ?
-                wsq_encode64(out outputData, out outputLength, bitrate, inputData, width, height, depth, dpi, comment_text) :
-                wsq_encode32(out outputData, out outputLength, bitrate, inputData, width, height, depth, dpi, comment_text);
+            lock (nativeLock)
+            {
+                return Use64BitLibrary ?
+                    wsq_encode64(out outputData, out outputLength, bitrate, inputData, width, height, depth, dpi, comment_text) :
+                    wsq_encode32(out outputData, out outputLength, bitrate, inputData, width, height, depth, dpi, comment_text);
+            }
         }
 
         public static void free_mem(IntPtr data)
         {
-            if (IntPtr.Size == 8)
-                free_mem64(data);
-            else free_mem32(data);
+            lock (nativeLock)
+            {
+                if (Use64BitLibrary)
+                    free_mem64(data);
+                else free_mem32(data);
+            }
         }
     }
 }

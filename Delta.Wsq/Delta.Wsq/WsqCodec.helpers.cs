@@ -14,6 +14,13 @@ namespace Delta.Wsq
             public const float MinCompressionRatio = 3f;
             public const float MaxCompressionRatio = 100f;
 
+            /// <summary>
+            /// Smallest image width and height (in pixels) the codec supports.
+            /// The wavelet decomposition of the underlying NBIS implementation
+            /// does not work on smaller images.
+            /// </summary>
+            public const int MinImageSize = 33;
+
             public const int MinQuality = 0;
             public const int MaxQuality = 100;
 
@@ -94,10 +101,9 @@ namespace Delta.Wsq
             return (int)Math.Round(qa * cr + qb);
         }
 
-        // Out-of-range inputs are clamped rather than rejected: the quality to
-        // [MinQuality;MaxQuality] and the compression ratio to
-        // [MinCompressionRatio;MaxCompressionRatio] (see above for why the codec
-        // cannot be driven outside that compression ratio range).
+        // Quality is clamped to [0;100] and the compression ratio to [3;100]:
+        // a ratio of 1:1 makes the codec fail (memory allocation error) and
+        // 2:1 produces strange artifacts, so quality 100 maps to 3:1.
 
         private static int SafeQuality(int quality)
         {

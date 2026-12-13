@@ -17,11 +17,11 @@ Imaging libraries and tools, all sharing the [Ms-RL][msrl] license.
 
 ### Using Delta.Wsq
 
-The library requires `nbis32.dll` (32-bit) and `nbis64.dll` (64-bit) in the application directory (`nbis32d.dll` / `nbis64d.dll` when Delta.Wsq itself is built in Debug). Download the latest pre-built DLLs from the [Releases](https://github.com/SlOrbA/Delta.Imaging/releases) page.
+The library requires `nbis32.dll` (32-bit) and `nbis64.dll` (64-bit) in the application directory. [Releases](https://github.com/SlOrbA/Delta.Imaging/releases) from v1.4.0 on have a `Delta.Wsq-<version>.zip` with `Delta.Wsq.dll` and both native DLLs; the native DLLs are also attached separately. Releases up to v1.3.3 contain the native DLLs only, so for those the library has to be [built from source](#building).
 
 **DLL Features:**
 - ✅ **No Redistributable dependency** — Built with static CRT (`/MT`)
-- ✅ **KERNEL32.dll and msvcrt.dll only** — Built-in Windows components
+- ✅ **KERNEL32.dll only** — the C runtime is linked statically, nothing else is imported
 - ✅ **Modern toolchain** — MSVC 2022, MinGW-w64 GCC 14+
 - ✅ **Automated builds** — GitHub Actions builds on every release
 
@@ -43,6 +43,15 @@ foreach (var comment in comments)
     Console.WriteLine(comment);
 ```
 
+### Limitations
+
+- Images must be 8 bits per pixel grayscale and at least 33 x 33 pixels (`WsqCodec.Constants.MinImageSize`).
+- Damaged or truncated WSQ data is rejected with a `WsqException`. The decoder is fuzzed with corrupted files under AddressSanitizer (see [`Delta.Wsq/nbis/fuzz`](Delta.Wsq/nbis/fuzz)), but a file can still claim a very large image: decoding allocates memory in proportion to the width and height in its header before the data is checked, up to the limit of about 536 million pixels. Only the standard WSQ wavelet filter pair is supported (filter lengths 9 and 7, the pair NBIS itself writes); files with other filters are rejected.
+
+### Thread safety
+
+The underlying NBIS implementation keeps its state in global variables. `Delta.Wsq` therefore serializes all calls into the native DLL: the API can be used from several threads, but encoding and decoding run one at a time per process.
+
 ## Building
 
 ### .NET library
@@ -57,7 +66,7 @@ dotnet build Delta.Wsq/Delta.Wsq/Delta.Wsq.csproj
 
 The DLLs are built from NBIS C source using MSYS2 + MSVC. See [`Delta.Wsq/nbis/BUILDING.md`](Delta.Wsq/nbis/BUILDING.md) for detailed instructions.
 
-[`ci.yml`](.github/workflows/ci.yml) builds them on every PR and push to `master` against the committed NBIS static libraries; [`build-nbis-dll.yml`](.github/workflows/build-nbis-dll.yml) additionally verifies weekly that those libraries can still be rebuilt from source. [`release.yml`](.github/workflows/release.yml) attaches the DLLs and static libraries to GitHub Releases.
+[`ci.yml`](.github/workflows/ci.yml) builds them on every PR and push to `master` against the committed NBIS static libraries; [`build-nbis-dll.yml`](.github/workflows/build-nbis-dll.yml) additionally verifies weekly that those libraries can still be rebuilt from source. [`release.yml`](.github/workflows/release.yml) attaches the DLLs, the versioned .NET library and the static libraries to GitHub Releases.
 
 ## Running tests
 
@@ -66,8 +75,6 @@ dotnet test Delta.Wsq/tests/Delta.Wsq.Tests/Delta.Wsq.Tests.csproj --configurati
 ```
 
 > **Note:** Tests require `nbis32.dll` / `nbis64.dll` in `Delta.Wsq/dependencies/`. Download them from the latest release or build them first.
->
-> Debug builds of Delta.Wsq load `nbis32d.dll` / `nbis64d.dll` instead. These are not part of the releases: build the `nbis` project in Debug, or test in Release as shown above.
 
 ## Credits
 

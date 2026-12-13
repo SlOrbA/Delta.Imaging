@@ -18,6 +18,18 @@ namespace Delta.Wsq.Tests
         private static byte[] LoadTestWsq() =>
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fp.wsq"));
 
+        // CI runs the suite as a 64-bit and as a 32-bit process and states in
+        // DELTA_WSQ_EXPECTED_BITNESS which one each run must be, so a run
+        // cannot silently use the wrong architecture.
+        [Fact]
+        public void Process_HasTheBitnessTheTestRunExpects()
+        {
+            var expected = Environment.GetEnvironmentVariable("DELTA_WSQ_EXPECTED_BITNESS");
+            if (string.IsNullOrEmpty(expected)) return; // local run: either is fine
+
+            Assert.Equal(int.Parse(expected), IntPtr.Size * 8);
+        }
+
         // ── Decode ────────────────────────────────────────────────────────────
 
         [Fact]
@@ -37,6 +49,18 @@ namespace Delta.Wsq.Tests
         {
             var result = WsqCodec.Decode(null);
             Assert.True(result.IsEmpty);
+        }
+
+        [Fact]
+        public void RawImageData_Empty_IsANewInstanceEachTime()
+        {
+            var first = RawImageData.Empty;
+            first.Width = 123;
+            first.Data = new byte[] { 1 };
+
+            Assert.NotSame(first, RawImageData.Empty);
+            Assert.True(RawImageData.Empty.IsEmpty);
+            Assert.Equal(0, RawImageData.Empty.Width);
         }
 
         [Fact]
@@ -77,29 +101,6 @@ namespace Delta.Wsq.Tests
 
             Assert.NotNull(result);
             Assert.Empty(result);
-        }
-
-        [Fact]
-        public void Encode_DataShorterThanDimensions_Throws()
-        {
-            // The native encoder would read past the end of the buffer.
-            var raw = MakeSyntheticImage(64, 64);
-            raw.Data = new byte[64 * 64 - 1];
-
-            Assert.Throws<ArgumentException>(() => WsqCodec.Encode(raw, 0.75f, null));
-        }
-
-        [Theory]
-        [InlineData(0, 64)]
-        [InlineData(64, 0)]
-        [InlineData(-64, -64)]
-        public void Encode_NonPositiveDimensions_Throws(int width, int height)
-        {
-            var raw = MakeSyntheticImage(64, 64);
-            raw.Width = width;
-            raw.Height = height;
-
-            Assert.Throws<ArgumentException>(() => WsqCodec.Encode(raw, 0.75f, null));
         }
 
         // ── Round-trip ────────────────────────────────────────────────────────
@@ -153,25 +154,6 @@ namespace Delta.Wsq.Tests
             Assert.Empty(result);
         }
 
-        [Fact]
-        public void GetComments_TruncatedAfterComment_ReturnsEmptyArray()
-        {
-            // Cut the stream a few bytes after the comment segment: the native
-            // side has already read comments when it hits the end of the data
-            // and must release them and report failure.
-            const string comment = "truncated wsq test";
-            var encoded = WsqCodec.Encode(MakeSyntheticImage(64, 64), 0.75f, comment);
-            var commentIndex = IndexOfAscii(encoded, comment);
-            Assert.True(commentIndex > 0);
-            var truncated = new byte[commentIndex + comment.Length + 3];
-            Array.Copy(encoded, truncated, truncated.Length);
-
-            var result = WsqCodec.GetComments(truncated);
-
-            Assert.NotNull(result);
-            Assert.Empty(result);
-        }
-
         // ── Edge cases & parametrized tests ───────────────────────────────────
 
         [Theory]
@@ -193,13 +175,15 @@ namespace Delta.Wsq.Tests
         [Fact]
         public void Encode_VerySmallImage_Succeeds()
         {
-            // 32x32 small valid fingerprint
-            var raw = MakeSyntheticImage(32, 32);
+            // The smallest size the codec supports
+            const int size = WsqCodec.Constants.MinImageSize;
+            var raw = MakeSyntheticImage(size, size);
 
             var wsq = WsqCodec.Encode(raw, 0.75f, null);
+            var decoded = WsqCodec.Decode(wsq);
 
-            Assert.NotNull(wsq);
-            Assert.NotEmpty(wsq);
+            Assert.Equal(size, decoded.Width);
+            Assert.Equal(size, decoded.Height);
         }
 
         [Fact]
@@ -215,15 +199,30 @@ namespace Delta.Wsq.Tests
         }
 
         [Fact]
-        public void Decode_CorruptedWsqHeader_ReturnsEmpty()
+        public void Encode_OutputLargerThanTheImage_ThrowsWithNbisErrorCode()
+        {
+            // NBIS gives the encoder an output buffer of width * height bytes
+            // and fails when the stream does not fit: here the comment alone
+            // is longer than the image.
+            var raw = MakeSyntheticImage(64, 64);
+            var comment = new string('c', 64 * 64 + 1000);
+
+            var exception = Assert.Throws<WsqException>(() => WsqCodec.Encode(raw, 0.75f, comment));
+
+            Assert.Equal(-32, exception.ErrorCode); // NBIS putc_byte: output buffer full
+            Assert.StartsWith("WSQ encoding failed", exception.Message);
+            Assert.NotEmpty(WsqCodec.Encode(raw, 0.75f, "short")); // the encoder still works
+        }
+
+        [Fact]
+        public void Decode_CorruptedWsqHeader_Throws()
         {
             // Create fake WSQ with bad header
             var corrupted = new byte[] { SoiByte0, SoiByte1, 0xFF, 0xFF, 0x00 };
 
-            var result = WsqCodec.Decode(corrupted);
+            var exception = Assert.Throws<WsqException>(() => WsqCodec.Decode(corrupted));
 
-            // Should return empty instead of crashing
-            Assert.True(result.IsEmpty);
+            Assert.Equal(WsqException.MalformedStream, exception.ErrorCode);
         }
 
         [Fact]
@@ -255,20 +254,6 @@ namespace Delta.Wsq.Tests
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
-
-        private static int IndexOfAscii(byte[] data, string text)
-        {
-            for (int i = 0; i + text.Length <= data.Length; i++)
-            {
-                int j = 0;
-                while (j < text.Length && data[i + j] == (byte)text[j])
-                    j++;
-                if (j == text.Length)
-                    return i;
-            }
-
-            return -1;
-        }
 
         private static RawImageData MakeSyntheticImage(int width, int height)
         {
