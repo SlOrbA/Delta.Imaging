@@ -40,15 +40,6 @@
              Condition="Exists('..\..\dependencies\nbis64.dll')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- Debug builds of Delta.Wsq P/Invoke the "d"-suffixed DLLs (see NativeMethods.cs). -->
-    <Content Include="..\..\dependencies\nbis32d.dll"
-             Condition="Exists('..\..\dependencies\nbis32d.dll')">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="..\..\dependencies\nbis64d.dll"
-             Condition="Exists('..\..\dependencies\nbis64d.dll')">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
   </ItemGroup>
 
   <!-- Sample WSQ images used by tests -->

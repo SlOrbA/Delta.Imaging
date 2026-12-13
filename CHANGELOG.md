@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `Conversions.ImageInfoToGdiImage` throws `ArgumentException` when `RawImageData.Data` holds fewer than `Width * Height` bytes
+- Delta.ImageRenameTool: a file matching several filters is listed once; "Rename" without a generated name no longer replaces an `OK` result with an error; an unparsable EXIF date tag no longer hides the remaining date tags; the grid reports the sort direction that was actually applied
+
+### Added
+- Tests for the quality / compression ratio / bit rate helpers of `WsqCodec`
+
 ## [2.0.0] - 2026-11-25
 
 ### Fixed
@@ -44,11 +51,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 32-bit processes: the P/Invoke declarations in `NativeMethods` now use `CallingConvention.Cdecl`, matching the `__cdecl` exports of the nbis DLL. The default (StdCall) left the arguments on the stack after every call, reported by the debugger as `PInvokeStackImbalance`
 - 64-bit processes: `Conversions.To8bppBitmap` (used by `WsqEncoder.EncodeGdi` with `autoConvertToGrayscale`) no longer casts bitmap pointers to `int`, which threw `OverflowException` on .NET Framework and crashed with an access violation on .NET when the bitmap buffer was above 2 GB
 - `Conversions.GdiImageToImageInfo` / `ImageInfoToGdiImage` (and therefore `WsqEncoder.EncodeGdi` / `WsqDecoder.DecodeGdi`) threw `EntryPointNotFoundException`: they P/Invoked `CopyMemory` from `kernel32.dll`, which is only a macro in the Windows headers and not an exported function. Rows are now copied with `Buffer.MemoryCopy`
-- `WsqCodec.Encode` and `Conversions.ImageInfoToGdiImage` throw `ArgumentException` when `RawImageData.Data` holds fewer than `Width * Height` bytes (`Encode` also for non-positive dimensions) instead of reading past the end of the buffer
-- nbis DLL: `wsq_get_comments` no longer leaks the comments it has already read when the WSQ header turns out to be truncated or corrupt
-- Delta.ImageRenameTool: selecting a second image with the preview enabled crashed with `PlatformNotSupportedException` (`Thread.Abort` is not supported on .NET 8)
-- Delta.ImageRenameTool: a file matching several filters is listed once; "Rename" without a generated name no longer replaces an `OK` result with an error; an unparsable EXIF date tag no longer hides the remaining date tags; the grid reports the sort direction that was actually applied
-- Test project copies `nbis32d.dll` / `nbis64d.dll` (used by Debug builds of Delta.Wsq) when they are present in `Delta.Wsq/dependencies/`
 
 ### Changed
 - `Conversions.WpfImageToImageInfo` and `ToGray8BitmapSource` convert `Indexed8` images through their palette colors instead of using the palette indexes as gray levels (#30)
